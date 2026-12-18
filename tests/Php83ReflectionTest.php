@@ -22,6 +22,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class Php83ReflectionTest extends AbstractContainerTest
 {
+    /**
+     * Intersection types autowire via a ruled constituent.
+     */
     public function testIntersectionTypeAutowiresViaRule()
     {
         $dic = new Container();
@@ -32,6 +35,9 @@ class Php83ReflectionTest extends AbstractContainerTest
         $this->assertInstanceOf(GreeterNamed::class, $consumer->dep);
     }
 
+    /**
+     * DNF types autowire via their intersection constituent.
+     */
     public function testDnfTypeAutowiresViaIntersectionConstituent()
     {
         $dic = new Container();
@@ -42,6 +48,9 @@ class Php83ReflectionTest extends AbstractContainerTest
         $this->assertInstanceOf(GreeterNamed::class, $consumer->dep);
     }
 
+    /**
+     * Static methods can be invoked via rule calls, shared or not.
+     */
     #[DataProvider("provideShared")]
     public function testStaticRuleCall($shared)
     {
@@ -57,6 +66,9 @@ class Php83ReflectionTest extends AbstractContainerTest
         $this->assertSame(1, StaticCallRecorder::$calls);
     }
 
+    /**
+     * Readonly promoted properties survive the shared-instance path.
+     */
     public function testReadonlyPromotedPropertyWithSharedInstance()
     {
         $dic = new Container();
