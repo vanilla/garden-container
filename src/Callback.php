@@ -12,7 +12,7 @@ use Prophecy\Call\Call;
 /**
  * A reference that uses a callback to resolve.
  */
-class Callback implements ReferenceInterface
+final class Callback implements ReferenceInterface
 {
     /**
      * @var callable $callback

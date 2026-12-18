@@ -11,7 +11,7 @@ namespace Garden\Container;
 /**
  * A placeholder for a required parameter.
  */
-class RequiredParameter extends DefaultReference
+final class RequiredParameter extends DefaultReference
 {
     private $parameter;
     private $function;

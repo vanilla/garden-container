@@ -10,7 +10,7 @@ namespace Garden\Container;
 /**
  * A reference to another entry in a {@link Container}.
  */
-class Reference implements ReferenceInterface
+final class Reference implements ReferenceInterface
 {
     /**
      * @var string|array

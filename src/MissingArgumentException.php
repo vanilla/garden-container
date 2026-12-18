@@ -10,7 +10,7 @@ namespace Garden\Container;
 /**
  * An exception that is thrown when a function/method is called with a missing parameter.
  */
-class MissingArgumentException extends ContainerException
+final class MissingArgumentException extends ContainerException
 {
     private $arg;
     private $function;
