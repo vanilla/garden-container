@@ -108,8 +108,8 @@ class RuleFactoryTest extends AbstractContainerTest
      * A factory should use provided constructor args.
      *
      * @param bool $shared Whether the container should be set to shared or not.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testConstructorArgs($shared)
     {
         $c = new Container();
@@ -129,8 +129,8 @@ class RuleFactoryTest extends AbstractContainerTest
      * A factory should be able to make calls if a class is provided.
      *
      * @param bool $shared Whether the container should be set to shared or not.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testCalls($shared)
     {
         $dic = new Container();

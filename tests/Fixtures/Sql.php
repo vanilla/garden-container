@@ -12,7 +12,7 @@ class Sql
     public $db;
     public $name;
 
-    public function __construct(Db $db = null, $name = "Sql")
+    public function __construct(?Db $db = null, $name = "Sql")
     {
         $this->db = $db;
         $this->name = $name;

@@ -38,8 +38,8 @@ class ReferenceTest extends AbstractContainerTest
      * I should be able to pass a required parameter by ordinal reference.
      *
      * @param bool $shared Shared or factory construction.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testOrdinalReferenceArg($shared)
     {
         $dic = (new Container())->setShared($shared);
@@ -52,8 +52,8 @@ class ReferenceTest extends AbstractContainerTest
      * I should be able to set constructor arguments by ordinal reference.
      *
      * @param bool $shared Shared or factory construction.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testOrdinalConstructorReferenceArg($shared)
     {
         $dic = (new Container())->setShared($shared);
@@ -75,8 +75,8 @@ class ReferenceTest extends AbstractContainerTest
      * I should be able to override reference arguments by ordinal.
      *
      * @param bool $shared Shared or factory construction.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testOrdinalConstructorReferenceArgOverride($shared)
     {
         $dic = (new Container())->setShared($shared);
@@ -98,8 +98,8 @@ class ReferenceTest extends AbstractContainerTest
      * I should be able to override reference arguments by ordinal reference.
      *
      * @param bool $shared Shared or factory construction.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testReferenceOverride($shared)
     {
         $dic = (new Container())->setShared($shared);

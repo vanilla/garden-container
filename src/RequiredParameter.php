@@ -11,7 +11,7 @@ namespace Garden\Container;
 /**
  * A placeholder for a required parameter.
  */
-class RequiredParameter extends DefaultReference
+final class RequiredParameter extends DefaultReference
 {
     private $parameter;
     private $function;
@@ -24,19 +24,24 @@ class RequiredParameter extends DefaultReference
     public function __construct(\ReflectionParameter $param)
     {
         $classString = "";
-        if (class_exists(\ReflectionUnionType::class)) {
-            $reflectionType = $param->getType();
-            if (
-                !empty($reflectionType) &&
-                !$reflectionType instanceof \ReflectionUnionType &&
-                method_exists($reflectionType, "isBuiltin") &&
-                !$reflectionType->isBuiltin() &&
-                method_exists($reflectionType, "getName")
-            ) {
-                $classString = $reflectionType->getName();
+        $reflectionType = $param->getType();
+        if ($reflectionType instanceof \ReflectionNamedType && !$reflectionType->isBuiltin()) {
+            $classString = $reflectionType->getName();
+        } elseif (
+            $reflectionType instanceof \ReflectionIntersectionType ||
+            $reflectionType instanceof \ReflectionUnionType
+        ) {
+            // Report the first non-builtin constituent (covers `A&B` and DNF `(A&B)|C` types).
+            foreach ($reflectionType->getTypes() as $memberType) {
+                $memberTypes =
+                    $memberType instanceof \ReflectionIntersectionType ? $memberType->getTypes() : [$memberType];
+                foreach ($memberTypes as $namedType) {
+                    if ($namedType instanceof \ReflectionNamedType && !$namedType->isBuiltin()) {
+                        $classString = $namedType->getName();
+                        break 2;
+                    }
+                }
             }
-        } else {
-            $classString = $param->getClass() ? $param->getClass()->name : "";
         }
 
         parent::__construct($classString);
@@ -73,6 +78,7 @@ class RequiredParameter extends DefaultReference
      *
      * @throws MissingArgumentException Always throws an exception.
      */
+    #[\Override]
     public function resolve(Container $container, $instance = null)
     {
         throw new MissingArgumentException($this->getParameter(), $this->getFunction());
