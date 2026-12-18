@@ -32,6 +32,7 @@ class Callback implements ReferenceInterface
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function resolve(Container $container, $instance = null)
     {
         return call_user_func($this->callback, $container, $instance);

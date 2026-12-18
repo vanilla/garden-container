@@ -58,6 +58,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function defaultRule()
     {
         return $this->rule("*");
@@ -66,6 +67,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function rule($id)
     {
         $id = $this->normalizeID($id);
@@ -82,6 +84,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function hasRule(string $id): bool
     {
         $id = $this->normalizeID($id);
@@ -91,6 +94,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getClass(): string
     {
         return empty($this->currentRule["class"]) ? "" : $this->currentRule["class"];
@@ -99,6 +103,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function setClass(string $className)
     {
         $this->currentRule["class"] = $className;
@@ -108,6 +113,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getAliasOf(): string
     {
         return empty($this->currentRule["aliasOf"]) ? "" : $this->currentRule["aliasOf"];
@@ -116,6 +122,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function setAliasOf(string $alias)
     {
         $alias = $this->normalizeID($alias);
@@ -131,6 +138,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function addAlias(string ...$alias)
     {
         foreach ($alias as $name) {
@@ -148,6 +156,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function removeAlias(string $alias)
     {
         $alias = $this->normalizeID($alias);
@@ -163,6 +172,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getAliases(): array
     {
         $result = [];
@@ -179,6 +189,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getFactory(): ?callable
     {
         return isset($this->currentRule["factory"]) ? $this->currentRule["factory"] : null;
@@ -187,6 +198,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function setFactory(?callable $factory = null)
     {
         $this->currentRule["factory"] = $factory;
@@ -196,6 +208,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function isShared(): bool
     {
         return !empty($this->currentRule["shared"]);
@@ -204,6 +217,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function setShared(bool $shared)
     {
         $this->currentRule["shared"] = $shared;
@@ -213,6 +227,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getInherit(): bool
     {
         return !empty($this->currentRule["inherit"]);
@@ -221,6 +236,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function setInherit(bool $inherit)
     {
         $this->currentRule["inherit"] = $inherit;
@@ -230,6 +246,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getConstructorArgs(): array
     {
         return empty($this->currentRule["constructorArgs"]) ? [] : $this->currentRule["constructorArgs"];
@@ -238,6 +255,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function setConstructorArgs(array $args)
     {
         $this->currentRule["constructorArgs"] = $args;
@@ -265,6 +283,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
      *
      * @throws ContainerException
      */
+    #[\Override]
     public function addCall(string $method, array $args = [])
     {
         $this->currentRule["calls"][] = [$method, $args];
@@ -360,6 +379,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
      *
      * @return boolean`
      */
+    #[\Override]
     public function has(string $id): bool
     {
         $id = $this->normalizeID($id);
@@ -392,6 +412,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
      *
      * @return T|mixed Entry.
      */
+    #[\Override]
     public function get($id)
     {
         return $this->getArgs($id);
@@ -641,7 +662,8 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
                 /**
                  * @psalm-suppress UndefinedMethod
                  */
-                $method->invokeArgs($instance, $args);
+                // PHP 8.6 deprecates passing an object when invoking a static method; pass null instead.
+                $method->invokeArgs($method->isStatic() ? null : $instance, $args);
             }
         }
 
@@ -670,6 +692,36 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     }
 
     /**
+     * Pick a class to autowire for an intersection type (e.g. `A&B`).
+     *
+     * Prefers a constituent the container can actually provide (instantiable, ruled, or already
+     * instantiated); falls back to the first non-builtin constituent so missing-class errors
+     * surface the same way they do for plain class types.
+     *
+     * @param \ReflectionIntersectionType $type The intersection type to resolve.
+     * @return \ReflectionClass|null
+     */
+    private function intersectionClass(\ReflectionIntersectionType $type)
+    {
+        $fallback = null;
+        foreach ($type->getTypes() as $memberType) {
+            if (!$memberType instanceof \ReflectionNamedType || $memberType->isBuiltin()) {
+                continue;
+            }
+            $class = new \ReflectionClass($memberType->getName());
+            $fallback = $fallback ?? $class;
+            if (
+                $class->isInstantiable() ||
+                isset($this->rules[$class->name]) ||
+                array_key_exists($class->name, $this->instances)
+            ) {
+                return $class;
+            }
+        }
+        return $fallback;
+    }
+
+    /**
      * Make an array of default arguments for a given function.
      *
      * @param \ReflectionFunctionAbstract $function The function to make the arguments for.
@@ -683,23 +735,26 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
         $result = [];
 
         $pos = 0;
-        foreach ($function->getParameters() as $i => $param) {
+        foreach ($function->getParameters() as $param) {
             $name = strtolower($param->name);
             $reflectedClass = $reflectionType = null;
             try {
-                if (class_exists(\ReflectionUnionType::class) === true) {
-                    $reflectionType = $param->getType();
-                    if (!empty($reflectionType) && !$reflectionType instanceof \ReflectionUnionType) {
-                        if (
-                            method_exists($reflectionType, "isBuiltin") &&
-                            !$reflectionType->isBuiltin() &&
-                            method_exists($reflectionType, "getName")
-                        ) {
-                            $reflectedClass = new \ReflectionClass($reflectionType->getName());
+                $reflectionType = $param->getType();
+                if ($reflectionType instanceof \ReflectionNamedType && !$reflectionType->isBuiltin()) {
+                    $reflectedClass = new \ReflectionClass($reflectionType->getName());
+                } elseif ($reflectionType instanceof \ReflectionIntersectionType) {
+                    $reflectedClass = $this->intersectionClass($reflectionType);
+                } elseif ($reflectionType instanceof \ReflectionUnionType) {
+                    // DNF types: (A&B)|C — autowire via an intersection constituent when one is resolvable.
+                    // Plain unions keep the existing behaviour below (required unions must be configured).
+                    foreach ($reflectionType->getTypes() as $memberType) {
+                        if ($memberType instanceof \ReflectionIntersectionType) {
+                            $reflectedClass = $this->intersectionClass($memberType);
+                            if ($reflectedClass !== null) {
+                                break;
+                            }
                         }
                     }
-                } else {
-                    $reflectedClass = $param->getClass();
                 }
             } catch (\ReflectionException $e) {
                 // If the class is not found in the autoloader a reflection exception is thrown.
@@ -722,8 +777,8 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
 
             /*if dependency is autowired and one of the dependency is a required union type parameter which is not configured we should throw an error  */
             if (
-                class_exists(ReflectionUnionType::class) &&
                 $reflectionType instanceof \ReflectionUnionType &&
+                $reflectedClass === null &&
                 (!$hasOrdinalRule || empty($ruleArgs[$name])) &&
                 !$param->isOptional()
             ) {

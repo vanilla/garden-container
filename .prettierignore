@@ -11,3 +11,6 @@ package-lock.json
 # Test output
 .phpunit.result.cache
 
+
+# Generated release notes
+CHANGELOG.md

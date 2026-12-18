@@ -10,13 +10,13 @@ The Garden Container is a simple, but powerful dependency injection container.
 
 ## Features
 
--   Automatically wire dependencies using parameter type hints. You get a lot of functionality before you've done any configuration.
--   Create shared instances of objects without having to use difficult to test statics.
--   Dependencies can be configured for base classes and interfaces and shared amongst subclasses.
--   Setter injection can be configured for classes in the container.
--   Dependencies can be configured to reference sub-containers. Use the container to inject properties from your config files.
--   You can change the classes that implement dependencies or specify the definitive class for an interface.
--   Objects can be constructed with custom factory functions to handle refactoring or edge-cases.
+- Automatically wire dependencies using parameter type hints. You get a lot of functionality before you've done any configuration.
+- Create shared instances of objects without having to use difficult to test statics.
+- Dependencies can be configured for base classes and interfaces and shared amongst subclasses.
+- Setter injection can be configured for classes in the container.
+- Dependencies can be configured to reference sub-containers. Use the container to inject properties from your config files.
+- You can change the classes that implement dependencies or specify the definitive class for an interface.
+- Objects can be constructed with custom factory functions to handle refactoring or edge-cases.
 
 ## The Basics of Dependency Injection
 
@@ -269,9 +269,9 @@ The `call()` method is similar to [call_user_func_array](http://php.net/manual/e
 
 You can specify a rule to be an alias of another rule. Calling get() on the alias is the same as calling get() on the rule it aliases. The following methods are used to define aliases.
 
--   **getAliasOf(), setAliasOf()**. These methods will make the current rule alias another rule. Not that rules that are aliases will ignore other settings because they are fetched from the destination rule.
+- **getAliasOf(), setAliasOf()**. These methods will make the current rule alias another rule. Not that rules that are aliases will ignore other settings because they are fetched from the destination rule.
 
--   **addAlias(), removeAlias(), getAliases()**. These methods will add an alias to the current rule. These methods are often more convenient because you usually want to configure a rule and set aliases at the same time.
+- **addAlias(), removeAlias(), getAliases()**. These methods will add an alias to the current rule. These methods are often more convenient because you usually want to configure a rule and set aliases at the same time.
 
 ### Why Use Aliases?
 

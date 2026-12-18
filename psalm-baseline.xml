@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="7.44.0@810b702c46c6ea83f85d37235b687ac99ddddbec">
+  <file src="src/Callback.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[Callback]]></code>
+    </ClassMustBeFinal>
+  </file>
+  <file src="src/Container.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA[$memberType->getName()]]></code>
+      <code><![CDATA[$reflectionType->getName()]]></code>
+    </ArgumentTypeCoercion>
+    <ClassMustBeFinal>
+      <code><![CDATA[Container]]></code>
+    </ClassMustBeFinal>
+    <PossiblyFalseArgument>
+      <code><![CDATA[$ruleClass]]></code>
+    </PossiblyFalseArgument>
+    <PossiblyFalseIterator>
+      <code><![CDATA[$interfaces]]></code>
+    </PossiblyFalseIterator>
+    <UnsupportedPropertyReferenceUsage>
+      <code><![CDATA[$this->currentRule = &$this->rules[$id]]]></code>
+    </UnsupportedPropertyReferenceUsage>
+  </file>
+  <file src="src/MissingArgumentException.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[MissingArgumentException]]></code>
+    </ClassMustBeFinal>
+  </file>
+  <file src="src/NotFoundException.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[NotFoundException]]></code>
+    </ClassMustBeFinal>
+  </file>
+  <file src="src/Reference.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[Reference]]></code>
+    </ClassMustBeFinal>
+  </file>
+  <file src="src/RequiredParameter.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[RequiredParameter]]></code>
+    </ClassMustBeFinal>
+  </file>
+</files>

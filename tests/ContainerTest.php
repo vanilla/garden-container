@@ -97,8 +97,8 @@ class ContainerTest extends AbstractContainerTest
      * Test rule calls.
      *
      * @param bool $shared Whether the container should be shared.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testCalls($shared)
     {
         $dic = new Container();
@@ -117,8 +117,8 @@ class ContainerTest extends AbstractContainerTest
      * Test instantiation on classes without constructors.
      *
      * @param bool $shared Whether the container should be shared.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testNoConstructor($shared)
     {
         $dic = new Container();
@@ -218,8 +218,8 @@ class ContainerTest extends AbstractContainerTest
      * Trying to get a non-existent, unset name should throw a not found exception.
      *
      * @param bool $shared Set the container to shared or not.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testNotFoundException($shared)
     {
         $dic = new Container();
@@ -381,8 +381,8 @@ class ContainerTest extends AbstractContainerTest
      * An interface should not override a class shared rule.
      *
      * @param bool $shared Whether or not the interface should be shared.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testClassInterfaceSharedPrecedence($shared)
     {
         $dic = new Container();
@@ -460,8 +460,8 @@ class ContainerTest extends AbstractContainerTest
      * Test circular references on shared objects.
      *
      * @param string $id The ID to get from the container.
-     * @dataProvider provideCircularIDs
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideCircularIDs")]
     public function testCircularReference($id)
     {
         $dic = new Container();
@@ -477,7 +477,7 @@ class ContainerTest extends AbstractContainerTest
      *
      * @return array Returns a data provider array.
      */
-    public function provideCircularIDs()
+    public static function provideCircularIDs()
     {
         return [
             "a" => [CircleA::class],

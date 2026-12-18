@@ -57,6 +57,7 @@ class Reference implements ReferenceInterface
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function resolve(Container $container, $instance = null)
     {
         if (empty($this->name)) {

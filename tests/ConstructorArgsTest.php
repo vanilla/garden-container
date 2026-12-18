@@ -106,8 +106,8 @@ class ConstructorArgsTest extends AbstractContainerTest
      * When setting an object constructor argument it should override a dependency injection.
      *
      * @param bool $shared Whether or not the container is shared.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testConstructorArgsOverridingInjection($shared)
     {
         $dic = new Container();
@@ -127,8 +127,8 @@ class ConstructorArgsTest extends AbstractContainerTest
      * You should be able to provide constructor args to an interface.
      *
      * @param bool $shared Whether or not the container is shared.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testInterfaceConstructorArgs($shared)
     {
         $dic = new Container();
@@ -247,8 +247,8 @@ class ConstructorArgsTest extends AbstractContainerTest
      * Missing constructor parameters should throw an exception that can be understood.
      *
      * @param bool $shared Shared or factory construction.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testMissingRequiredParams($shared)
     {
         $this->expectException(ContainerExceptionInterface::class);
@@ -262,8 +262,8 @@ class ConstructorArgsTest extends AbstractContainerTest
      * A required parameter that could not be found (non-existant class) should throw an exception.
      *
      * @param bool $shared Shared or factory construction.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testNotFoundRequiredParams($shared)
     {
         $dic = new Container();
@@ -279,8 +279,8 @@ class ConstructorArgsTest extends AbstractContainerTest
      * An optional parameter that could not be found (non-existant class) should use the defaults.
      *
      * @param bool $shared Shared or factory construction.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testNotFoundOptionalParams($shared)
     {
         $dic = new Container();
@@ -299,8 +299,8 @@ class ConstructorArgsTest extends AbstractContainerTest
      * I should be able to pass a required parameter by name.
      *
      * @param bool $shared Shared or factory construction.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testPassingRequiredParam($shared)
     {
         $dic = new Container();
