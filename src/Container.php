@@ -888,7 +888,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
                 $value = $args[$name];
             } elseif (
                 isset($args[$pos]) &&
-                (!($default instanceof DefaultReference) || empty($class) || is_a($args[$pos], $class))
+                (!($default instanceof DefaultReference) || empty($class) || $args[$pos] instanceof $class)
             ) {
                 // There is an arg at this position and it's the same type as the default arg or the default arg is typeless.
                 $value = $args[$pos];
