@@ -17,6 +17,7 @@ The Garden Container is a simple, but powerful dependency injection container.
 - Dependencies can be configured to reference sub-containers. Use the container to inject properties from your config files.
 - You can change the classes that implement dependencies or specify the definitive class for an interface.
 - Objects can be constructed with custom factory functions to handle refactoring or edge-cases.
+- Objects can be created lazily on PHP 8.4 and later.
 
 ## The Basics of Dependency Injection
 
@@ -133,6 +134,47 @@ $db1 = $dic->get("PDO");
 $db2 = $dic->get("PDO");
 // $db1 === $db2
 ```
+
+## Lazy Objects
+
+On PHP 8.4 and later the container can create [lazy objects](https://www.php.net/manual/en/language.oop5.lazy-objects.php). A lazy object is not constructed, and its dependencies are not created, until one of its properties is accessed. Objects are eager by default.
+
+```php
+$dic = new Container();
+
+// Make every object lazy.
+$dic->defaultRule()->setLazy(true);
+
+// Always construct this class straight away.
+$dic->rule(EventListener::class)->setLazy(false);
+```
+
+Subclasses inherit `setLazy()` like other rules. A rule on a class takes precedence over its parent classes, then its interfaces, then the default rule. When a rule uses `setClass()`, the laziness comes from the rule you asked for and not from a rule on that other class.
+
+### Lazy and Eager Parameters
+
+Use the `InjectLazy` and `InjectEager` attributes to override the rule for one parameter. They work on any parameter that the container auto-wires, including methods added with `addCall()`, factories, and functions called with `call()`. They do not affect arguments that you pass or configure yourself.
+
+```php
+use Garden\Container\InjectEager;
+use Garden\Container\InjectLazy;
+
+class SearchController
+{
+    public function __construct(#[InjectLazy] SearchIndex $index, #[InjectEager] Session $session)
+    {
+    }
+}
+```
+
+If the object is shared, `InjectEager` constructs the shared instance if it is still lazy, and `InjectLazy` accepts one that has already been constructed.
+
+### Things to Know
+
+- Errors from a constructor, such as a missing dependency, are thrown when the object is first used. It stays lazy after an error and tries again on the next use.
+- If a constructor does more than set properties, such as registering a listener, that work is delayed too. Make these classes eager.
+- Some objects are always eager: those made by a factory, instances of PHP's internal classes and their subclasses (such as `PDO`), and classes without any properties.
+- On PHP 8.3 all objects are eager and the lazy settings have no effect.
 
 ## Setter Injection with Calls
 
