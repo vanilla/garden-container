@@ -27,22 +27,10 @@ final class RequiredParameter extends DefaultReference
         $reflectionType = $param->getType();
         if ($reflectionType instanceof \ReflectionNamedType && !$reflectionType->isBuiltin()) {
             $classString = $reflectionType->getName();
-        } elseif (
-            $reflectionType instanceof \ReflectionIntersectionType ||
-            $reflectionType instanceof \ReflectionUnionType
-        ) {
-            // Report the first non-builtin constituent (covers `A&B` and DNF `(A&B)|C` types).
-            foreach ($reflectionType->getTypes() as $memberType) {
-                $memberTypes =
-                    $memberType instanceof \ReflectionIntersectionType ? $memberType->getTypes() : [$memberType];
-                foreach ($memberTypes as $namedType) {
-                    if ($namedType instanceof \ReflectionNamedType && !$namedType->isBuiltin()) {
-                        $classString = $namedType->getName();
-                        break 2;
-                    }
-                }
-            }
+        } elseif ($reflectionType instanceof \ReflectionIntersectionType) {
+            $classString = $reflectionType->getTypes()[0]->getName();
         }
+        // Unions have no class because an argument can match any of their types.
 
         parent::__construct($classString);
 
