@@ -713,7 +713,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
      * surface the same way they do for plain class types.
      *
      * @param \ReflectionIntersectionType $type The intersection type to resolve.
-     * @return \ReflectionClass|null
+     * @return \ReflectionClass<object>|null
      */
     private function intersectionClass(\ReflectionIntersectionType $type)
     {
