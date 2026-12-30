@@ -897,7 +897,7 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
                     $reflectedClass = $this->intersectionClass($reflectionType);
                 } elseif ($reflectionType instanceof \ReflectionUnionType) {
                     // DNF types: (A&B)|C — autowire via an intersection constituent when one is resolvable.
-                    // Plain unions keep the existing behaviour below (required unions must be configured).
+                    // Plain unions are not autowired. A required one that isn't given a value throws when it is resolved.
                     foreach ($reflectionType->getTypes() as $memberType) {
                         if ($memberType instanceof \ReflectionIntersectionType) {
                             $reflectedClass = $this->intersectionClass($memberType);
@@ -926,22 +926,6 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
 
             $hasOrdinalRule = isset($ruleArgs[$pos]);
 
-            /*if dependency is autowired and one of the dependency is a required union type parameter which is not configured we should throw an error  */
-            if (
-                $reflectionType instanceof \ReflectionUnionType &&
-                $reflectedClass === null &&
-                (!$hasOrdinalRule || empty($ruleArgs[$name])) &&
-                !$param->isOptional()
-            ) {
-                throw new ContainerException(
-                    "The required parameter " .
-                        $param->name .
-                        " for class " .
-                        self::functionName($function) .
-                        " is not defined",
-                    500,
-                );
-            }
             $isMatchingOrdinalReference = false;
             $isMatchingOrdinalInstance = false;
             if ($hasOrdinalRule && $reflectedClass) {
