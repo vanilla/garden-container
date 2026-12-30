@@ -768,18 +768,8 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
                     $reflectedClass = new \ReflectionClass($reflectionType->getName());
                 } elseif ($reflectionType instanceof \ReflectionIntersectionType) {
                     $reflectedClass = $this->intersectionClass($reflectionType);
-                } elseif ($reflectionType instanceof \ReflectionUnionType) {
-                    // DNF types: (A&B)|C — autowire via an intersection constituent when one is resolvable.
-                    // Plain unions are not autowired. A required one that isn't given a value throws when it is resolved.
-                    foreach ($reflectionType->getTypes() as $memberType) {
-                        if ($memberType instanceof \ReflectionIntersectionType) {
-                            $reflectedClass = $this->intersectionClass($memberType);
-                            if ($reflectedClass !== null) {
-                                break;
-                            }
-                        }
-                    }
                 }
+                // Unions are not autowired. A required one that isn't given a value throws when it is resolved.
             } catch (\ReflectionException $e) {
                 // If the class is not found in the autoloader a reflection exception is thrown.
                 // Unless the parameter is optional we will want to rethrow.

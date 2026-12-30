@@ -7,7 +7,7 @@
 namespace Garden\Container\Tests\Fixtures;
 
 /**
- * Test fixture interface for intersection/DNF autowiring tests.
+ * Test fixture interface for intersection and DNF type tests.
  */
 interface GreeterInterface
 {
