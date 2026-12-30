@@ -22,8 +22,9 @@ class DefaultReference implements ReferenceInterface
      * Construct a new instance of the {@link Reference} class.
      *
      * @param string $class The name of the reference.
+     * @param bool|null $lazy Whether to resolve to a lazy or eager object, or **null** to follow the object's rule.
      */
-    public function __construct(string $class)
+    public function __construct(string $class, private ?bool $lazy = null)
     {
         $this->setClass($class);
     }
@@ -54,6 +55,10 @@ class DefaultReference implements ReferenceInterface
     #[\Override]
     public function resolve(Container $container, $instance = null)
     {
-        return $container->get($this->class);
+        return match ($this->lazy) {
+            null => $container->get($this->class),
+            true => $container->getLazy($this->class),
+            false => $container->getEager($this->class),
+        };
     }
 }

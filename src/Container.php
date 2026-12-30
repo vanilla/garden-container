@@ -239,6 +239,25 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
      * @inheritDoc
      */
     #[\Override]
+    public function isLazy(): bool
+    {
+        return !empty($this->currentRule()["lazy"]);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[\Override]
+    public function setLazy(bool $lazy): static
+    {
+        $this->currentRule()["lazy"] = $lazy;
+        return $this;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[\Override]
     public function getInherit(): bool
     {
         return !empty($this->currentRule()["inherit"]);
@@ -429,6 +448,43 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
         return $this->getArgs($id);
     }
 
+    /**
+     * Get an entry, creating it lazily regardless of its rule. Existing shared instances are returned as they are.
+     *
+     * @internal Used to resolve parameters with the {@link InjectLazy} attribute.
+     */
+    public function getLazy(string $id): mixed
+    {
+        $id = $this->normalizeID($id);
+
+        if (isset($this->instances[$id])) {
+            return $this->instances[$id];
+        }
+
+        if (!empty($this->rules[$id]["aliasOf"])) {
+            return $this->getLazy($this->rules[$id]["aliasOf"]);
+        }
+
+        // The factory is not cached because that would make later calls to get() lazy too.
+        $rule = $this->makeRule($id);
+        return $this->canBeLazy($id, $rule) ? $this->createLazyInstance($id, $rule, []) : $this->get($id);
+    }
+
+    /**
+     * Get an entry, initializing it if it is lazy.
+     *
+     * @internal Used to resolve parameters with the {@link InjectEager} attribute.
+     * @psalm-suppress UndefinedMethod Psalm analyses for PHP 8.3, but the lazy object methods were added in 8.4.
+     */
+    public function getEager(string $id): mixed
+    {
+        $instance = $this->get($id);
+        if (PHP_VERSION_ID >= 80400 && is_object($instance)) {
+            (new \ReflectionClass($instance))->initializeLazyObject($instance);
+        }
+        return $instance;
+    }
+
     ///
     /// Private utilities.
     ///
@@ -480,16 +536,25 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
                 $rule += $this->rules[$class];
             }
 
+            $interfaces = class_implements($nid);
+            if ($interfaces === false) {
+                $interfaces = [];
+            }
+
+            // Unlike "shared", laziness from an interface beats the default rule so it can opt out of a lazy container.
+            foreach ($interfaces as $interface) {
+                $interfaceRule = $this->rules[$interface] ?? [];
+                if (isset($interfaceRule["lazy"]) && ($interfaceRule["inherit"] ?? true)) {
+                    $rule += ["lazy" => $interfaceRule["lazy"]];
+                }
+            }
+
             // Add the default rule.
             if (!empty($this->rules["*"]["inherit"])) {
                 $rule += $this->rules["*"];
             }
 
             // Add interface calls to the rule.
-            $interfaces = class_implements($nid);
-            if ($interfaces === false) {
-                $interfaces = [];
-            }
             foreach ($interfaces as $interface) {
                 if (isset($this->rules[$interface])) {
                     $interfaceRule = $this->rules[$interface];
@@ -633,11 +698,6 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
             } else {
                 $this->instances[$nid] = $instance = $callback();
             }
-
-            // Reflect on the instance so that calls can be made against it.
-            if (is_object($instance)) {
-                $class = new \ReflectionClass(get_class($instance));
-            }
         } else {
             $className = empty($rule["class"]) ? $nid : $rule["class"];
             if (!class_exists($className)) {
@@ -665,22 +725,89 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
             }
         }
 
-        // Call subsequent calls on the new object.
-        if (isset($class) && !empty($rule["calls"])) {
-            foreach ($rule["calls"] as $call) {
-                [$methodName, $args] = $call;
-                $method = $class->getMethod($methodName);
-
-                $args = $this->resolveArgs($this->makeDefaultArgs($method, $args), [], $instance);
-
-                /**
-                 * @psalm-suppress UndefinedMethod
-                 */
-                // PHP 8.6 deprecates passing an object when invoking a static method; pass null instead.
-                $method->invokeArgs($method->isStatic() ? null : $instance, $args);
-            }
+        // A factory can return something other than an object.
+        if (is_object($instance)) {
+            $this->applyCalls($instance, $rule);
         }
 
+        return $instance;
+    }
+
+    /**
+     * Make a rule's calls on a new object.
+     *
+     * @param object $instance The object to make the calls on.
+     * @param array $rule The resolved rule for the object.
+     */
+    private function applyCalls(object $instance, array $rule): void
+    {
+        $class = new \ReflectionClass($instance);
+        foreach ($rule["calls"] ?? [] as [$methodName, $args]) {
+            $method = $class->getMethod($methodName);
+            $args = $this->resolveArgs($this->makeDefaultArgs($method, $args), [], $instance);
+
+            // PHP 8.6 deprecates passing an object when invoking a static method; pass null instead.
+            $method->invokeArgs($method->isStatic() ? null : $instance, $args);
+        }
+    }
+
+    /**
+     * Determine whether a rule's object can be created lazily.
+     *
+     * @param string $nid The normalized ID of the container item.
+     * @param array $rule The resolved rule for the ID.
+     * @return bool Returns **false** if the object has to be created eagerly.
+     * @psalm-suppress UndefinedMethod Psalm analyses for PHP 8.3, but property hooks were added in 8.4.
+     */
+    private function canBeLazy(string $nid, array $rule): bool
+    {
+        $className = $rule["class"] ?? $nid;
+        if (PHP_VERSION_ID < 80400 || !empty($rule["factory"]) || !class_exists($className)) {
+            return false;
+        }
+
+        $class = new \ReflectionClass($className);
+        if (!$class->isInstantiable()) {
+            return false;
+        }
+
+        // PHP never initializes a lazy object that has no stored properties, so its constructor would not run.
+        $hasState = false;
+        for (; $class; $class = $class->getParentClass()) {
+            if ($class->isInternal()) {
+                return false;
+            }
+            foreach ($class->getProperties() as $property) {
+                $hasState = $hasState || (!$property->isStatic() && !$property->isVirtual());
+            }
+        }
+        return $hasState;
+    }
+
+    /**
+     * Create an object that is constructed the first time its state is accessed.
+     *
+     * @param string $nid The normalized ID of the container item.
+     * @param array $rule The resolved rule for the ID. It must pass {@link Container::canBeLazy()}.
+     * @param array $args Additional arguments to pass to the constructor.
+     * @return object Returns the uninitialized object.
+     * @psalm-suppress UndefinedMethod Psalm analyses for PHP 8.3, but the lazy object methods were added in 8.4.
+     */
+    private function createLazyInstance(string $nid, array $rule, array $args): object
+    {
+        $class = new \ReflectionClass($rule["class"] ?? $nid);
+        $instance = $class->newLazyGhost(function (object $ghost) use ($class, $rule, $args): void {
+            $constructor = $class->getConstructor();
+            if ($constructor) {
+                $defaultArgs = $this->makeDefaultArgs($constructor, $rule["constructorArgs"] ?? []);
+                $constructor->invokeArgs($ghost, $this->resolveArgs($defaultArgs, $args));
+            }
+            $this->applyCalls($ghost, $rule);
+        });
+
+        if (!empty($rule["shared"])) {
+            $this->instances[$nid] = $instance;
+        }
         return $instance;
     }
 
@@ -827,7 +954,10 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
                     isset($this->rules[$reflectedClass->name]) ||
                     array_key_exists($reflectedClass->name, $this->instances))
             ) {
-                $value = new DefaultReference($this->normalizeID($reflectedClass->name));
+                $value = new DefaultReference(
+                    $this->normalizeID($reflectedClass->name),
+                    self::parameterLaziness($param),
+                );
             } elseif ($hasOrdinalRule) {
                 $value = $ruleArgs[$pos];
                 $pos++;
@@ -845,6 +975,20 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
         }
 
         return $result;
+    }
+
+    /**
+     * Get the laziness that a parameter's attributes ask for.
+     *
+     * @param \ReflectionParameter $param The parameter to look at.
+     * @return bool|null Returns **null** if the parameter follows the rule of the object being injected.
+     */
+    private static function parameterLaziness(\ReflectionParameter $param): ?bool
+    {
+        if ($param->getAttributes(InjectEager::class)) {
+            return false;
+        }
+        return $param->getAttributes(InjectLazy::class) ? true : null;
     }
 
     /**
@@ -918,6 +1062,13 @@ class Container implements ContainerInterface, ContainerConfigurationInterface
     protected function createInstance($nid, array $args)
     {
         $rule = $this->makeRule($nid);
+
+        if (!empty($rule["lazy"]) && $this->canBeLazy($nid, $rule)) {
+            if (empty($rule["shared"])) {
+                $this->factories[$nid] = fn(array $args) => $this->createLazyInstance($nid, $rule, $args);
+            }
+            return $this->createLazyInstance($nid, $rule, $args);
+        }
 
         // Cache the instance or its factory for future use.
         if (empty($rule["shared"])) {

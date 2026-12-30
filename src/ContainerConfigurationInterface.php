@@ -125,6 +125,26 @@ interface ContainerConfigurationInterface
     public function setShared(bool $shared);
 
     /**
+     * Whether or not the current rule is configured to create lazy objects.
+     *
+     * This is the configured value. Objects that cannot be lazy are still created eagerly.
+     *
+     * @return bool Returns **true** if the rule is lazy or **false** otherwise.
+     */
+    public function isLazy(): bool;
+
+    /**
+     * Set whether or not the current rule creates lazy objects.
+     *
+     * Lazy objects are constructed the first time their state is accessed. They require PHP 8.4 and this setting has no
+     * effect on earlier versions, rules with a factory, or classes that cannot be made lazy.
+     *
+     * @param bool $lazy Pass **true** to create lazy objects or **false** to create them eagerly.
+     * @return $this
+     */
+    public function setLazy(bool $lazy): static;
+
+    /**
      * Whether or not the current rule will inherit to subclasses.
      *
      * @return bool Returns **true** if the current rule inherits or **false** otherwise.
