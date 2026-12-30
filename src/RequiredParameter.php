@@ -11,7 +11,7 @@ namespace Garden\Container;
 /**
  * A placeholder for a required parameter.
  */
-class RequiredParameter extends DefaultReference
+final class RequiredParameter extends DefaultReference
 {
     private $parameter;
     private $function;
@@ -24,20 +24,13 @@ class RequiredParameter extends DefaultReference
     public function __construct(\ReflectionParameter $param)
     {
         $classString = "";
-        if (class_exists(\ReflectionUnionType::class)) {
-            $reflectionType = $param->getType();
-            if (
-                !empty($reflectionType) &&
-                !$reflectionType instanceof \ReflectionUnionType &&
-                method_exists($reflectionType, "isBuiltin") &&
-                !$reflectionType->isBuiltin() &&
-                method_exists($reflectionType, "getName")
-            ) {
-                $classString = $reflectionType->getName();
-            }
-        } else {
-            $classString = $param->getClass() ? $param->getClass()->name : "";
+        $reflectionType = $param->getType();
+        if ($reflectionType instanceof \ReflectionNamedType && !$reflectionType->isBuiltin()) {
+            $classString = $reflectionType->getName();
+        } elseif ($reflectionType instanceof \ReflectionIntersectionType) {
+            $classString = $reflectionType->getTypes()[0]->getName();
         }
+        // Unions have no class because an argument can match any of their types.
 
         parent::__construct($classString);
 
@@ -73,6 +66,7 @@ class RequiredParameter extends DefaultReference
      *
      * @throws MissingArgumentException Always throws an exception.
      */
+    #[\Override]
     public function resolve(Container $container, $instance = null)
     {
         throw new MissingArgumentException($this->getParameter(), $this->getFunction());

@@ -97,8 +97,8 @@ class ContainerTest extends AbstractContainerTest
      * Test rule calls.
      *
      * @param bool $shared Whether the container should be shared.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testCalls($shared)
     {
         $dic = new Container();
@@ -117,8 +117,8 @@ class ContainerTest extends AbstractContainerTest
      * Test instantiation on classes without constructors.
      *
      * @param bool $shared Whether the container should be shared.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testNoConstructor($shared)
     {
         $dic = new Container();
@@ -218,8 +218,8 @@ class ContainerTest extends AbstractContainerTest
      * Trying to get a non-existent, unset name should throw a not found exception.
      *
      * @param bool $shared Set the container to shared or not.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testNotFoundException($shared)
     {
         $dic = new Container();
@@ -381,8 +381,8 @@ class ContainerTest extends AbstractContainerTest
      * An interface should not override a class shared rule.
      *
      * @param bool $shared Whether or not the interface should be shared.
-     * @dataProvider provideShared
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
     public function testClassInterfaceSharedPrecedence($shared)
     {
         $dic = new Container();
@@ -460,8 +460,8 @@ class ContainerTest extends AbstractContainerTest
      * Test circular references on shared objects.
      *
      * @param string $id The ID to get from the container.
-     * @dataProvider provideCircularIDs
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideCircularIDs")]
     public function testCircularReference($id)
     {
         $dic = new Container();
@@ -477,7 +477,7 @@ class ContainerTest extends AbstractContainerTest
      *
      * @return array Returns a data provider array.
      */
-    public function provideCircularIDs()
+    public static function provideCircularIDs()
     {
         return [
             "a" => [CircleA::class],
@@ -533,51 +533,70 @@ class ContainerTest extends AbstractContainerTest
     }
 
     /**
-     * Test for class with basic union type arguments
+     * A required union type parameter without a value should throw an exception.
      */
-    public function testBasicUnionType()
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideShared")]
+    public function testUnconfiguredUnionType(bool $shared): void
     {
-        if (phpversion() < 8) {
-            $this->markTestSkipped("Not Applicable for PHP Version less than 8");
-        }
         $dic = new Container();
+        $dic->setShared($shared);
 
-        //When auto wiring and if the union type argument is not explicitly defined then throw error
-
-        $this->expectExceptionCode(500);
         $this->expectException(ContainerException::class);
-        $uType = $dic->get(self::UNION_BASIC);
-
-        $dic->rule(self::UNION_BASIC)->setConstructorArgs([2.375, "garden"]);
-
-        //Verify that the values are applied
-        $uType = $dic->get(self::UNION_BASIC);
-        $this->assertSame(2.375, $uType->a);
-        $this->assertSame("garden", $uType->b);
+        $this->expectExceptionCode(500);
+        $dic->get(self::UNION_BASIC);
     }
 
     /**
-     * Test for class with complex union type
+     * Provide the ways to pass an argument, for shared and non shared objects.
      */
-    public function testComplexUnionTypes()
+    public static function provideUnionArgs(): array
     {
-        if (phpversion() < 8) {
-            $this->markTestSkipped("Not Applicable for PHP Version less than 8");
-        }
+        return [
+            "named, not shared" => ["a", false],
+            "named, shared" => ["a", true],
+            "ordinal, not shared" => [0, false],
+            "ordinal, shared" => [0, true],
+        ];
+    }
+
+    /**
+     * Required union type parameters should accept a value from anywhere that arguments can be given.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider("provideUnionArgs")]
+    public function testConfiguredUnionType(string|int $key, bool $shared): void
+    {
+        $args = [$key => new Reference(ChildClass::class), "b" => "b"];
+        $newContainer = fn() => (new Container())->setShared($shared);
+
+        $configured = $newContainer()
+            ->rule(self::UNION_COMPLEX)
+            ->setConstructorArgs($args)
+            ->get(self::UNION_COMPLEX);
+        $this->assertInstanceOf(ChildClass::class, $configured->a);
+
+        $passed = $newContainer()->getArgs(self::UNION_COMPLEX, $args);
+        $this->assertInstanceOf(ChildClass::class, $passed->a);
+
+        $called = $newContainer()
+            ->rule(self::UNION_COMPLEX)
+            ->setConstructorArgs(["a" => "a", "b" => "b"])
+            ->addCall("setA", [$key => new Reference(ChildClass::class)])
+            ->get(self::UNION_COMPLEX);
+        $this->assertInstanceOf(ChildClass::class, $called->a);
+
+        $result = $newContainer()->call(fn(string|ChildClass $a) => $a, [$key => new Reference(ChildClass::class)]);
+        $this->assertInstanceOf(ChildClass::class, $result);
+    }
+
+    /**
+     * An ordinal argument can match any type in a union, not just the first class.
+     */
+    public function testOrdinalArgMatchesAnyUnionType(): void
+    {
         $dic = new Container();
+        $dic->rule("union")->setClass(self::UNION_COMPLEX);
 
-        //When auto wiring and if the union type argument is not explicitly defined then throw error
-        $this->expectExceptionCode(500);
-        $this->expectException(ContainerException::class);
-        $uType = $dic->get(self::UNION_COMPLEX);
-
-        // add rule for the class and add constructor arguments
-        $a = new Reference(ChildClass::class);
-        $dic->rule(self::UNION_COMPLEX)->setConstructorArgs([$a, null]);
-        $uType = $dic->get(self::UNION_COMPLEX);
-
-        $this->assertInstanceOf(self::UNION_COMPLEX, $uType);
-        $this->assertInstanceOf(ChildClass::class, $uType->a);
-        $this->assertNull($uType->b);
+        $this->assertSame("a", $dic->getArgs("union", ["a", "b"])->a);
+        $this->assertInstanceOf(ChildClass::class, $dic->getArgs("union", [new ChildClass(), "b"])->a);
     }
 }

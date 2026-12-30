@@ -37,8 +37,8 @@ class RuleAccessTest extends AbstractContainerTest
      * Getters and setters should work.
      *
      * @param Container $c A default container.
-     * @depends testDefaultRule
      */
+    #[\PHPUnit\Framework\Attributes\Depends("testDefaultRule")]
     public function testGettersSetters(Container $c)
     {
         $r = $c->setClass(self::FOO);
@@ -206,6 +206,26 @@ class RuleAccessTest extends AbstractContainerTest
     }
 
     /**
+     * Run a callable and return the first E_USER_NOTICE it triggers, if any.
+     *
+     * PHPUnit 12 removed expectNotice(), so capture trigger_error() notices manually.
+     */
+    private function captureNotice(callable $fn): ?string
+    {
+        $notice = null;
+        set_error_handler(static function ($errno, $errstr) use (&$notice) {
+            $notice = $errstr;
+            return true;
+        });
+        try {
+            $fn();
+        } finally {
+            restore_error_handler();
+        }
+        return $notice;
+    }
+
+    /**
      * Setting an alias to yourself should do nothing and raise a notice.
      */
     public function testSetSameAliasNotice()
@@ -213,11 +233,10 @@ class RuleAccessTest extends AbstractContainerTest
         $dic = new Container();
         $dic->rule("foo");
 
-        $this->expectNotice();
-        $dic->setAliasOf("foo");
+        $notice = $this->captureNotice(fn() => $dic->setAliasOf("foo"));
 
-        // AbstractContainerTest has custom error assertions that aren't actually assertions.
-        $this->assertTrue(true);
+        $this->assertNotNull($notice);
+        $this->assertStringContainsString("You cannot set alias 'foo' to itself.", $notice);
     }
 
     /**
@@ -227,12 +246,16 @@ class RuleAccessTest extends AbstractContainerTest
     {
         $dic = new Container();
 
-        $this->expectNotice();
-        $r = $dic
-            ->rule("foo")
-            ->addAlias("bar")
-            ->rule("baz")
-            ->removeAlias("bar");
+        $r = null;
+        $notice = $this->captureNotice(function () use ($dic, &$r) {
+            $r = $dic
+                ->rule("foo")
+                ->addAlias("bar")
+                ->rule("baz")
+                ->removeAlias("bar");
+        });
+        $this->assertNotNull($notice);
+        $this->assertStringContainsString("Alias 'bar' does not point to the current rule.", $notice);
 
         $this->assertSame([], $dic->rule("foo")->getAliases());
         $this->assertSame($dic, $r);
@@ -245,8 +268,12 @@ class RuleAccessTest extends AbstractContainerTest
     {
         $dic = new Container();
 
-        $this->expectNotice();
-        $r = $dic->rule("foo")->addAlias("foo");
+        $r = null;
+        $notice = $this->captureNotice(function () use ($dic, &$r) {
+            $r = $dic->rule("foo")->addAlias("foo");
+        });
+        $this->assertNotNull($notice);
+        $this->assertStringContainsString("Tried to set alias 'foo' to self.", $notice);
 
         $this->assertSame($dic, $r);
     }

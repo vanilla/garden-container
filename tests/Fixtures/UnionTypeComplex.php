@@ -24,4 +24,9 @@ class UnionTypeComplex
         $this->a = $a;
         $this->b = $b;
     }
+
+    public function setA(string|ChildClass $a): void
+    {
+        $this->a = $a;
+    }
 }

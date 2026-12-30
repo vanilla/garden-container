@@ -37,7 +37,7 @@ abstract class AbstractContainerTest extends TestCase
      *
      * @return array Returns a data provider array.
      */
-    public function provideShared()
+    public static function provideShared()
     {
         return [
             "notShared" => [false],

@@ -51,6 +51,7 @@ class DefaultReference implements ReferenceInterface
     /**
      * {@inheritdoc}
      */
+    #[\Override]
     public function resolve(Container $container, $instance = null)
     {
         return $container->get($this->class);
